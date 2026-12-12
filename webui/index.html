@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Churn Predictor — Interface Web</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1.5rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .subtitle { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.err { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .card h2 {
+      margin: 0 0 1rem;
+      font-size: 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      background: var(--primary);
+      color: #082f49;
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .btn-primary:hover { background: var(--primary-hover); color: #082f49; }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    input, select {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    .endpoint-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      align-items: end;
+    }
+    .endpoint-bar label { flex: 1; }
+    .result-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.75rem;
+    }
+    .badge.churn { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid var(--warn); }
+    .badge.stay { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid var(--ok); }
+    .prob-value { font-size: 2.2rem; font-weight: 800; margin: 0.25rem 0; }
+    .progress-track {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.75rem;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--ok), #eab308, var(--warn));
+      transition: width 0.35s ease;
+    }
+    pre {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      margin: 0;
+      color: #cbd5e1;
+    }
+    .error-msg {
+      color: #fca5a5;
+      font-size: 0.88rem;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Prédiction du Churn Client</h1>
+        <p class="subtitle">Interface web ergonomique connectée à l'API FastAPI &amp; MLflow</p>
+      </div>
+      <div class="status-pill" id="health-pill">
+        <span class="dot" id="health-dot"></span>
+        <span id="health-text">Vérification API...</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Paramètres Client</h2>
+        <div class="presets">
+          <button type="button" onclick="applyPreset('dataset')">Exemple Dataset</button>
+          <button type="button" onclick="applyPreset('low')">Profil Faible Risque</button>
+          <button type="button" onclick="applyPreset('high')">Profil Haut Risque</button>
+        </div>
+
+        <form id="predict-form">
+          <div class="form-grid">
+            <label>CreditScore
+              <input type="number" name="CreditScore" min="0" max="1000" value="619" required />
+            </label>
+            <label>Gender
+              <select name="Gender">
+                <option value="Female" selected>Female</option>
+                <option value="Male">Male</option>
+              </select>
+            </label>
+            <label>Age
+              <input type="number" name="Age" min="1" max="120" value="42" required />
+            </label>
+            <label>Tenure (années)
+              <input type="number" name="Tenure" min="0" max="50" value="2" required />
+            </label>
+            <label>Balance
+              <input type="number" name="Balance" min="0" step="0.01" value="0" required />
+            </label>
+            <label>NumOfProducts
+              <input type="number" name="NumOfProducts" min="1" max="10" value="1" required />
+            </label>
+            <label>HasCrCard
+              <select name="HasCrCard">
+                <option value="1" selected>Oui (1)</option>
+                <option value="0">Non (0)</option>
+              </select>
+            </label>
+            <label>IsActiveMember
+              <select name="IsActiveMember">
+                <option value="1" selected>Actif (1)</option>
+                <option value="0">Inactif (0)</option>
+              </select>
+            </label>
+            <label style="grid-column: 1 / -1;">EstimatedSalary
+              <input type="number" name="EstimatedSalary" min="0" step="0.01" value="101348.88" required />
+            </label>
+          </div>
+
+          <button type="submit" class="btn-primary" id="submit-btn">Prédire le Churn</button>
+          <div class="error-msg" id="error-msg"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Résultat</h2>
+
+        <div class="endpoint-bar">
+          <label>URL de base API
+            <input type="text" id="api-base" value="/api" />
+          </label>
+          <button type="button" onclick="checkHealth()">Tester</button>
+        </div>
+
+        <div class="result-box" id="result-box">
+          <span class="badge stay" id="result-badge">En attente</span>
+          <div class="prob-value" id="prob-value">--%</div>
+          <div class="subtitle">Probabilité de départ (churn)</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <p class="subtitle" style="margin-bottom: 0.4rem;">Réponse JSON</p>
+        <pre id="json-output">{}</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      dataset: {
+        CreditScore: 619, Gender: "Female", Age: 42, Tenure: 2,
+        Balance: 0, NumOfProducts: 1, HasCrCard: 1, IsActiveMember: 1, EstimatedSalary: 101348.88
+      },
+      low: {
+        CreditScore: 760, Gender: "Male", Age: 32, Tenure: 7,
+        Balance: 45000, NumOfProducts: 2, HasCrCard: 1, IsActiveMember: 1, EstimatedSalary: 95000
+      },
+      high: {
+        CreditScore: 420, Gender: "Female", Age: 54, Tenure: 1,
+        Balance: 145000, NumOfProducts: 3, HasCrCard: 1, IsActiveMember: 0, EstimatedSalary: 130000
+      }
+    };
+
+    function getApiBase() {
+      return document.getElementById("api-base").value.replace(/\/+$/, "");
+    }
+
+    function applyPreset(name) {
+      const form = document.getElementById("predict-form");
+      const preset = PRESETS[name];
+      for (const [key, val] of Object.entries(preset)) {
+        form.elements[key].value = val;
+      }
+    }
+
+    async function checkHealth() {
+      const dot = document.getElementById("health-dot");
+      const text = document.getElementById("health-text");
+      try {
+        const res = await fetch(`${getApiBase()}/health`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        dot.className = "dot ok";
+        text.textContent = `API OK · modèle (${data.model_source || "local"})`;
+      } catch (err) {
+        dot.className = "dot err";
+        text.textContent = `API inaccessible (${err.message})`;
+      }
+    }
+
+    document.getElementById("predict-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submit-btn");
+      const errEl = document.getElementById("error-msg");
+      errEl.textContent = "";
+      btn.disabled = true;
+
+      const formData = new FormData(e.target);
+      const payload = {
+        CreditScore: Number(formData.get("CreditScore")),
+        Gender: formData.get("Gender"),
+        Age: Number(formData.get("Age")),
+        Tenure: Number(formData.get("Tenure")),
+        Balance: Number(formData.get("Balance")),
+        NumOfProducts: Number(formData.get("NumOfProducts")),
+        HasCrCard: Number(formData.get("HasCrCard")),
+        IsActiveMember: Number(formData.get("IsActiveMember")),
+        EstimatedSalary: Number(formData.get("EstimatedSalary")),
+      };
+
+      try {
+        const res = await fetch(`${getApiBase()}/predict`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+        const pct = Math.round(data.probability * 1000) / 10;
+        const badge = document.getElementById("result-badge");
+        badge.textContent = data.churn ? "Churn Détecté (1)" : "Client Fidèle (0)";
+        badge.className = `badge ${data.churn ? "churn" : "stay"}`;
+        document.getElementById("prob-value").textContent = `${pct}%`;
+        document.getElementById("progress-fill").style.width = `${pct}%`;
+        document.getElementById("json-output").textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        errEl.textContent = `Erreur: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>

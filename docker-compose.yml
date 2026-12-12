@@ -1,0 +1,66 @@
+services:
+  mlflow:
+    build:
+      context: ./mlflow
+      dockerfile: Dockerfile
+    image: churn-mlflow:latest
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fastapi-mlflow-app:latest
+    ports:
+      - "${API_PORT:-8001}:8001"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8001"
+      MLFLOW_TRACKING_URI: "http://mlflow:5000"
+      MLFLOW_MODEL_URI: "models:/churn-classifier/latest"
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+  webui:
+    build:
+      context: ./webui
+      dockerfile: Dockerfile
+    image: churn-webui:latest
+    ports:
+      - "${WEBUI_PORT:-3000}:80"
+    environment:
+      API_UPSTREAM: "http://api:8001"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # trainer:
+  #   image: fastapi-mlflow-app:latest
+  #   profiles: ["train"]
+  #   environment:
+  #     MLFLOW_TRACKING_URI: "http://mlflow:5000"
+  #     MLFLOW_DISABLE_AGENT_HINT: "1"
+  #   command: ["python", "pipeline_prefect.py", "--flow", "train"]
+  #   depends_on:
+  #     mlflow:
+  #       condition: service_healthy
+
+volumes:
+  mlflow_data:
